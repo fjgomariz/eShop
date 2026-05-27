@@ -38,6 +38,9 @@ var topics = [
   'UserCheckoutAcceptedIntegrationEvent'
   'OrderPaymentFailedIntegrationEvent'
   'OrderPaymentSucceededIntegrationEvent'
+  'GracePeriodConfirmedIntegrationEvent'
+  'OrderStockConfirmedIntegrationEvent'
+  'OrderStockRejectedIntegrationEvent'
 ]
 
 resource serviceBusTopics 'Microsoft.ServiceBus/namespaces/topics@2024-01-01' = [for topic in topics: {
@@ -65,6 +68,9 @@ var subscriptions = [
   { topic: 'OrderPaymentSucceededIntegrationEvent', name: 'OrderProcessor' }
   { topic: 'OrderPaymentFailedIntegrationEvent', name: 'Ordering' }
   { topic: 'OrderPaymentSucceededIntegrationEvent', name: 'Ordering' }
+  { topic: 'GracePeriodConfirmedIntegrationEvent', name: 'Ordering' }
+  { topic: 'OrderStockConfirmedIntegrationEvent', name: 'Ordering' }
+  { topic: 'OrderStockRejectedIntegrationEvent', name: 'Ordering' }
   { topic: 'OrderStatusChangedToPaidIntegrationEvent', name: 'Catalog' }
   { topic: 'OrderStatusChangedToPaidIntegrationEvent', name: 'Webhooks' }
   { topic: 'OrderStatusChangedToPaidIntegrationEvent1', name: 'Webhooks' }
