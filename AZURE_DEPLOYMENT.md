@@ -176,9 +176,23 @@ EventBus=Endpoint=sb://eshop-servicebus.servicebus.windows.net/;SharedAccessKeyN
 
 #### Basket.API
 ```
-Redis=eshop-redis.redis.cache.windows.net:6380,password=<password>,ssl=True,abortConnect=False
+Redis=eshop-redis.redis.cache.windows.net:6380,ssl=True,abortConnect=False
 EventBus=Endpoint=sb://eshop-servicebus.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=<key>
 ```
+
+> Managed identity requirement for Redis:
+> - Assign each App Service identity that connects to Redis to the Redis built-in access policy **Data Contributor** (read/write).
+> - In Azure Portal: **Redis Cache -> Data Access Configuration -> Access Policies -> Add assignment**.
+> - In Azure CLI (example for Basket API principal ID):
+>   ```bash
+>   az redis access-policy-assignment create \
+>     --resource-group rg-eshop \
+>     --name eshop-redis \
+>     --assignment-name basket-api-mi \
+>     --object-id <basket-api-managed-identity-principal-id> \
+>     --object-id-alias basket-api-mi \
+>     --access-policy-name "Data Contributor"
+>   ```
 
 #### Webhooks.API
 ```
@@ -301,7 +315,8 @@ This provides better resource utilization and easier scaling.
 - Ensure SSL mode is configured correctly
 
 ### Redis Connection Issues
-- Verify access keys
+- Verify the App Service managed identity has Redis access policy assignment (`Data Contributor` for read/write)
+- Verify Redis connection string does not include a password when using managed identity
 - Check SSL configuration
 - Ensure port 6380 is allowed
 

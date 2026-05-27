@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.42.1.51946",
-      "templateHash": "13119896478611444865"
+      "version": "0.43.8.12551",
+      "templateHash": "9919766815859325161"
     }
   },
   "parameters": {
@@ -76,8 +76,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "9437871036474010614"
+              "version": "0.43.8.12551",
+              "templateHash": "15965038539411016347"
             }
           },
           "parameters": {
@@ -175,8 +175,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "11822513102009956053"
+              "version": "0.43.8.12551",
+              "templateHash": "3190493407543053685"
             }
           },
           "parameters": {
@@ -259,8 +259,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "2824196312063954033"
+              "version": "0.43.8.12551",
+              "templateHash": "530419718965413684"
             }
           },
           "parameters": {
@@ -422,8 +422,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "14307404291552037877"
+              "version": "0.43.8.12551",
+              "templateHash": "4782768351886570412"
             }
           },
           "parameters": {
@@ -464,6 +464,7 @@
                 "minimumTlsVersion": "1.2",
                 "publicNetworkAccess": "Enabled",
                 "redisConfiguration": {
+                  "aad-enabled": "true",
                   "maxmemory-policy": "allkeys-lru"
                 }
               }
@@ -482,13 +483,9 @@
               "type": "int",
               "value": "[reference(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').sslPort]"
             },
-            "redisPrimaryKey": {
-              "type": "string",
-              "value": "[listKeys(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').primaryKey]"
-            },
             "redisConnectionString": {
               "type": "string",
-              "value": "[format('{0}:{1},password={2},ssl=True,abortConnect=False', reference(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').hostName, reference(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').sslPort, listKeys(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').primaryKey)]"
+              "value": "[format('{0}:{1},ssl=True,abortConnect=False', reference(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').hostName, reference(resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix'))), '2024-11-01').sslPort)]"
             }
           }
         }
@@ -520,8 +517,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "17603888985225238733"
+              "version": "0.43.8.12551",
+              "templateHash": "5638231784922753931"
             }
           },
           "parameters": {
@@ -767,8 +764,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -887,8 +884,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1008,8 +1005,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1130,8 +1127,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1252,8 +1249,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1374,8 +1371,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1498,8 +1495,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1619,8 +1616,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1740,8 +1737,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "7208303186974409412"
+              "version": "0.43.8.12551",
+              "templateHash": "7204708798282085414"
             }
           },
           "parameters": {
@@ -1851,8 +1848,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -1915,8 +1912,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -1979,8 +1976,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -2043,8 +2040,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -2107,8 +2104,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -2171,8 +2168,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -2235,8 +2232,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.42.1.51946",
-              "templateHash": "16855520141601688429"
+              "version": "0.43.8.12551",
+              "templateHash": "15778328412191241884"
             }
           },
           "parameters": {
@@ -2274,6 +2271,90 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'paymentProcessor')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "redisRole-basket",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "redisCacheName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'redis'), '2025-04-01').outputs.redisCacheName.value]"
+          },
+          "principalId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'basketApi'), '2025-04-01').outputs.principalId.value]"
+          },
+          "objectIdAlias": {
+            "value": "[format('{0}-basket-api', parameters('namePrefix'))]"
+          },
+          "accessPolicyName": {
+            "value": "Data Contributor"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "6138009537818696955"
+            }
+          },
+          "parameters": {
+            "redisCacheName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Redis cache to assign the access policy on"
+              }
+            },
+            "principalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Principal ID of the managed identity to grant data access"
+              }
+            },
+            "objectIdAlias": {
+              "type": "string",
+              "metadata": {
+                "description": "Alias for the principal in Redis access policy assignments"
+              }
+            },
+            "accessPolicyName": {
+              "type": "string",
+              "defaultValue": "Data Contributor",
+              "allowedValues": [
+                "Data Owner",
+                "Data Contributor",
+                "Data Reader"
+              ],
+              "metadata": {
+                "description": "Redis built-in access policy to assign"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Cache/redis/accessPolicyAssignments",
+              "apiVersion": "2023-08-01",
+              "name": "[format('{0}/{1}', parameters('redisCacheName'), guid(parameters('redisCacheName'), parameters('principalId'), parameters('accessPolicyName')))]",
+              "properties": {
+                "accessPolicyName": "[parameters('accessPolicyName')]",
+                "objectId": "[parameters('principalId')]",
+                "objectIdAlias": "[parameters('objectIdAlias')]"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'basketApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'redis')]"
       ]
     }
   ],
