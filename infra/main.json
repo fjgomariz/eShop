@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "9919766815859325161"
+      "templateHash": "1811133617847971410"
     }
   },
   "parameters": {
@@ -518,7 +518,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "5638231784922753931"
+              "templateHash": "2425219830073680831"
             }
           },
           "parameters": {
@@ -555,7 +555,10 @@
               "ProductPriceChangedIntegrationEvent",
               "UserCheckoutAcceptedIntegrationEvent",
               "OrderPaymentFailedIntegrationEvent",
-              "OrderPaymentSucceededIntegrationEvent"
+              "OrderPaymentSucceededIntegrationEvent",
+              "GracePeriodConfirmedIntegrationEvent",
+              "OrderStockConfirmedIntegrationEvent",
+              "OrderStockRejectedIntegrationEvent"
             ],
             "subscriptions": [
               {
@@ -604,6 +607,18 @@
               },
               {
                 "topic": "OrderPaymentSucceededIntegrationEvent",
+                "name": "Ordering"
+              },
+              {
+                "topic": "GracePeriodConfirmedIntegrationEvent",
+                "name": "Ordering"
+              },
+              {
+                "topic": "OrderStockConfirmedIntegrationEvent",
+                "name": "Ordering"
+              },
+              {
+                "topic": "OrderStockRejectedIntegrationEvent",
                 "name": "Ordering"
               },
               {
