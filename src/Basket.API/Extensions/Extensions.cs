@@ -19,12 +19,9 @@ public static class Extensions
         builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var configuration = ConfigurationOptions.Parse(redisConnection, true);
-            if (string.IsNullOrEmpty(configuration.Password))
-            {
-                configuration.ConfigureForAzureWithTokenCredentialAsync(new DefaultAzureCredential())
-                    .GetAwaiter()
-                    .GetResult();
-            }
+            configuration.ConfigureForAzureWithTokenCredentialAsync(new DefaultAzureCredential())
+                .GetAwaiter()
+                .GetResult();
             return ConnectionMultiplexer.Connect(configuration);
         });
 
