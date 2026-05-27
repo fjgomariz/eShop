@@ -9,7 +9,7 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 
-app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });
+app.UseGrpcWeb();
 
 app.MapGrpcService<BasketService>().EnableGrpcWeb();
 
