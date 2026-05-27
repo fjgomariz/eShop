@@ -23,6 +23,7 @@ resource redisCache 'Microsoft.Cache/redis@2024-11-01' = {
     // Public access - no private connectivity for cost optimization
     publicNetworkAccess: 'Enabled'
     redisConfiguration: {
+      'aad-enabled': 'true'
       'maxmemory-policy': 'allkeys-lru'
     }
   }
@@ -31,5 +32,4 @@ resource redisCache 'Microsoft.Cache/redis@2024-11-01' = {
 output redisCacheName string = redisCache.name
 output redisHostName string = redisCache.properties.hostName
 output redisPort int = redisCache.properties.sslPort
-output redisPrimaryKey string = redisCache.listKeys().primaryKey
-output redisConnectionString string = '${redisCache.properties.hostName}:${redisCache.properties.sslPort},password=${redisCache.listKeys().primaryKey},ssl=True,abortConnect=False'
+output redisConnectionString string = '${redisCache.properties.hostName}:${redisCache.properties.sslPort},ssl=True,abortConnect=False'

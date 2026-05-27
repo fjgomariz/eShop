@@ -410,6 +410,20 @@ module sbRolePaymentProcessor 'modules/servicebus-roleassignment.bicep' = {
   }
 }
 
+// ─── Redis Access Policy Assignments (Managed Identity) ───────────────────────
+// Each app service that uses Redis gets the Data Contributor access policy
+// so it can read and write basket data via Managed Identity.
+
+module redisRoleBasket 'modules/redis-accesspolicy-assignment.bicep' = {
+  name: 'redisRole-basket'
+  params: {
+    redisCacheName: redis.outputs.redisCacheName
+    principalId: basketApi.outputs.principalId
+    objectIdAlias: '${namePrefix}-basket-api'
+    accessPolicyName: 'Data Contributor'
+  }
+}
+
 // ─── Outputs ──────────────────────────────────────────────────────────────────
 
 output identityApiUrl string = identityApi.outputs.appServiceUrl

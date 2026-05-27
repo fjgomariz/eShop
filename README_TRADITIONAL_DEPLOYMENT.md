@@ -207,6 +207,10 @@ For Azure deployment, configure these as App Service application settings:
 - `Services__Catalog`
 - `Services__Ordering`
 
+For managed identity access to Azure Cache for Redis:
+- Set `ConnectionStrings__Redis` to `<redis-name>.redis.cache.windows.net:6380,ssl=True,abortConnect=False` (no password).
+- Assign each App Service managed identity that connects to Redis to the Redis access policy **Data Contributor**.
+
 ## Migration Notes
 
 This application has been migrated from .NET Aspire to support traditional Azure deployment. Key changes:

@@ -1,7 +1,9 @@
 ﻿using System.Text.Json.Serialization;
+using Azure.Identity;
 using eShop.Basket.API.Repositories;
 using eShop.Basket.API.IntegrationEvents.EventHandling;
 using eShop.Basket.API.IntegrationEvents.EventHandling.Events;
+using Microsoft.Azure.StackExchangeRedis;
 using StackExchange.Redis;
 
 namespace eShop.Basket.API.Extensions;
@@ -17,6 +19,12 @@ public static class Extensions
         builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var configuration = ConfigurationOptions.Parse(redisConnection, true);
+            if (string.IsNullOrEmpty(configuration.Password))
+            {
+                configuration.ConfigureForAzureWithTokenCredentialAsync(new DefaultAzureCredential())
+                    .GetAwaiter()
+                    .GetResult();
+            }
             return ConnectionMultiplexer.Connect(configuration);
         });
 
