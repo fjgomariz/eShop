@@ -36,6 +36,55 @@ Azure API Management
 ???????????????????????????????????????????????????
 ```
 
+## Step 1 - Baseline and Dependency Mapping
+
+This step creates a clear inventory of what is currently deployed and defines the target network exposure for each component before any network hardening changes are applied.
+
+### 1.1 Current state discovered from `/infra` Bicep
+
+- App Services: `webapp`, `webhookclient`, `identity-api`, `catalog-api`, `basket-api`, `ordering-api`, `webhooks-api`, `orderprocessor`, `paymentprocessor`
+- Data/Messaging services:
+  - PostgreSQL Flexible Server: public network access enabled
+  - Azure Cache for Redis: public network access enabled
+  - Azure Service Bus namespace: public network access enabled
+- Service-to-service addressing currently uses public `*.azurewebsites.net` URLs
+- App Services use system-assigned managed identity by default
+
+### 1.2 Exposure classification baseline (current vs target)
+
+| Component | Current exposure | Target exposure | Notes |
+|---|---|---|---|
+| `webapp` | Public | Public (single user entry point) | Keep public ingress, protect with WAF/edge controls |
+| `webhookclient` | Public | Internal-only (or public only if business-required) | Move behind trusted internal path unless explicitly needed by external users |
+| `identity-api` | Public | Conditional: internal-only **if** exposed via public edge for auth flows | Do not privatize blindly without validating redirect/token endpoints |
+| `catalog-api` | Public | Internal-only | Called by `webapp` and internal services |
+| `basket-api` | Public | Internal-only | Called by `webapp`; uses Redis and Service Bus |
+| `ordering-api` | Public | Internal-only | Called by `webapp`; uses PostgreSQL and Service Bus |
+| `webhooks-api` | Public | Internal-only | Called by `webhookclient`; uses PostgreSQL and Service Bus |
+| `orderprocessor` | Public endpoint exists by default | Internal-only | Worker role, no internet ingress needed |
+| `paymentprocessor` | Public endpoint exists by default | Internal-only | Worker role, no internet ingress needed |
+| PostgreSQL | Public | Private endpoint only | Remove broad firewall exposure |
+| Redis | Public | Private endpoint only | Keep TLS + Entra auth, disable public access |
+| Service Bus | Public | Private endpoint only | Private DNS + private ingress pattern |
+
+### 1.3 Dependency map to validate before cutover
+
+- `webapp` -> `basket-api`, `catalog-api`, `ordering-api`, `identity-api`, `service bus`
+- `webhookclient` -> `webhooks-api`, `identity-api`
+- `identity-api` -> `postgres (IdentityDB)`
+- `catalog-api` -> `postgres (CatalogDB)`, `service bus`
+- `basket-api` -> `redis`, `service bus`, `identity-api`
+- `ordering-api` -> `postgres (OrderingDB)`, `service bus`, `identity-api`
+- `webhooks-api` -> `postgres (WebhooksDB)`, `service bus`, `identity-api`
+- `orderprocessor` -> `postgres (OrderingDB)`, `service bus`
+- `paymentprocessor` -> `service bus`
+
+### 1.4 Acceptance criteria for Step 1
+
+- A complete inventory exists for every deployable service and dependency.
+- Every component has an agreed target exposure category: public, internal-only, or private endpoint only.
+- Identity/API ingress exceptions are explicitly documented before hardening begins.
+
 ## Prerequisites
 
 - Azure subscription
