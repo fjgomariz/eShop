@@ -317,7 +317,7 @@ resource appGateway 'Microsoft.Network/applicationGateways@2024-05-01' = {
       enabled: true
       firewallMode: 'Prevention'
       ruleSetType: 'OWASP'
-      ruleSetVersion: '3.2'
+      ruleSetVersion: '3.3'
     }
   }
 }

@@ -2,6 +2,7 @@ using './main.bicep'
 
 // ─── Required parameters ──────────────────────────────────────────────────────
 // This template now deploys the shared private application platform only.
+// If you deploy it alone, every App Service stays private and no public ingress resource is created.
 // Use infra/main.appgateway.bicep or infra/main.frontdoor.bicep for end-to-end ingress scenarios.
 // Set POSTGRES_ADMIN_PASSWORD environment variable before deploying:
 //   export POSTGRES_ADMIN_PASSWORD='<YourStrongPassword>'

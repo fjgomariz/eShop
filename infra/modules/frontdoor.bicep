@@ -37,7 +37,7 @@ resource wafPolicy 'Microsoft.Cdn/profiles/webApplicationFirewallPolicies@2021-0
       managedRuleSets: [
         {
           ruleSetType: 'DefaultRuleSet'
-          ruleSetVersion: '1.0'
+          ruleSetVersion: '2.1'
         }
       ]
     }
