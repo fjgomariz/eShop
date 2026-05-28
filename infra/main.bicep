@@ -83,8 +83,6 @@ module serviceBus 'modules/servicebus.bicep' = {
   params: {
     location: location
     namePrefix: namePrefix
-    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
-    privateDnsZoneId: network.outputs.serviceBusPrivateDnsZoneId
     tags: tags
   }
 }

@@ -73,12 +73,6 @@ resource redisPrivateDnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   tags: tags
 }
 
-resource serviceBusPrivateDnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
-  name: 'privatelink.servicebus.windows.net'
-  location: 'global'
-  tags: tags
-}
-
 resource webAppsPrivateDnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: 'privatelink.azurewebsites.net'
   location: 'global'
@@ -109,18 +103,6 @@ resource redisDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@202
   }
 }
 
-resource serviceBusDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
-  parent: serviceBusPrivateDnsZone
-  name: '${namePrefix}-servicebus-vnet-link'
-  location: 'global'
-  properties: {
-    registrationEnabled: false
-    virtualNetwork: {
-      id: vnet.id
-    }
-  }
-}
-
 resource webAppsDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
   parent: webAppsPrivateDnsZone
   name: '${namePrefix}-webapps-vnet-link'
@@ -138,5 +120,4 @@ output appIntegrationSubnetId string = '${vnet.id}/subnets/app-integration'
 output privateEndpointsSubnetId string = '${vnet.id}/subnets/private-endpoints'
 output postgresPrivateDnsZoneId string = postgresPrivateDnsZone.id
 output redisPrivateDnsZoneId string = redisPrivateDnsZone.id
-output serviceBusPrivateDnsZoneId string = serviceBusPrivateDnsZone.id
 output webAppsPrivateDnsZoneId string = webAppsPrivateDnsZone.id
