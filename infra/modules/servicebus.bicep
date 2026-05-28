@@ -7,12 +7,6 @@ param namePrefix string
 @description('Tags to apply to resources')
 param tags object = {}
 
-@description('Subnet ID used for private endpoints')
-param privateEndpointSubnetId string
-
-@description('Private DNS zone ID for Service Bus private endpoint')
-param privateDnsZoneId string
-
 // Standard SKU: required for topics (pub/sub pattern)
 resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
   name: '${namePrefix}-servicebus'
@@ -23,46 +17,8 @@ resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
     tier: 'Standard'
   }
   properties: {
-    publicNetworkAccess: 'Disabled'
     // Disable SAS authentication; require Managed Identity for all clients
     disableLocalAuth: true
-  }
-}
-
-resource serviceBusPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
-  name: '${namePrefix}-servicebus-pe'
-  location: location
-  tags: tags
-  properties: {
-    subnet: {
-      id: privateEndpointSubnetId
-    }
-    privateLinkServiceConnections: [
-      {
-        name: '${namePrefix}-servicebus-connection'
-        properties: {
-          privateLinkServiceId: serviceBusNamespace.id
-          groupIds: [
-            'namespace'
-          ]
-        }
-      }
-    ]
-  }
-}
-
-resource serviceBusPrivateEndpointDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
-  parent: serviceBusPrivateEndpoint
-  name: 'default'
-  properties: {
-    privateDnsZoneConfigs: [
-      {
-        name: 'servicebus-dns'
-        properties: {
-          privateDnsZoneId: privateDnsZoneId
-        }
-      }
-    ]
   }
 }
 
