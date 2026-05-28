@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "1811133617847971410"
+      "templateHash": "18380196067508266314"
     }
   },
   "parameters": {
@@ -230,6 +230,245 @@
     {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
+      "name": "network",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "namePrefix": {
+            "value": "[parameters('namePrefix')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "3886643298914784512"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for all resources"
+              }
+            },
+            "namePrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Name prefix for resources"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-app-int-nsg', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe-nsg', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-vnet', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "10.42.0.0/16"
+                  ]
+                },
+                "subnets": [
+                  {
+                    "name": "app-integration",
+                    "properties": {
+                      "addressPrefix": "10.42.1.0/24",
+                      "delegations": [
+                        {
+                          "name": "appServiceDelegation",
+                          "properties": {
+                            "serviceName": "Microsoft.Web/serverFarms"
+                          }
+                        }
+                      ],
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-app-int-nsg', parameters('namePrefix')))]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "private-endpoints",
+                    "properties": {
+                      "addressPrefix": "10.42.2.0/24",
+                      "privateEndpointNetworkPolicies": "Disabled",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-pe-nsg', parameters('namePrefix')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-app-int-nsg', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-pe-nsg', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "privatelink.postgres.database.azure.com",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "privatelink.redis.cache.windows.net",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "privatelink.servicebus.windows.net",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "privatelink.azurewebsites.net",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', 'privatelink.postgres.database.azure.com', format('{0}-postgres-vnet-link', parameters('namePrefix')))]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.postgres.database.azure.com')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', 'privatelink.redis.cache.windows.net', format('{0}-redis-vnet-link', parameters('namePrefix')))]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.redis.cache.windows.net')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', 'privatelink.servicebus.windows.net', format('{0}-servicebus-vnet-link', parameters('namePrefix')))]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.servicebus.windows.net')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', 'privatelink.azurewebsites.net', format('{0}-webapps-vnet-link', parameters('namePrefix')))]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]",
+                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.azurewebsites.net')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
+            },
+            "appIntegrationSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/app-integration', resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix'))))]"
+            },
+            "privateEndpointsSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/private-endpoints', resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix'))))]"
+            },
+            "postgresPrivateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.postgres.database.azure.com')]"
+            },
+            "redisPrivateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.redis.cache.windows.net')]"
+            },
+            "serviceBusPrivateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.servicebus.windows.net')]"
+            },
+            "webAppsPrivateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.azurewebsites.net')]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
       "name": "postgres",
       "properties": {
         "expressionEvaluationOptions": {
@@ -249,6 +488,12 @@
           "administratorLoginPassword": {
             "value": "[parameters('postgresAdminPassword')]"
           },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.postgresPrivateDnsZoneId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           }
@@ -260,7 +505,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "530419718965413684"
+              "templateHash": "13191358016818309085"
             }
           },
           "parameters": {
@@ -294,6 +539,18 @@
               "metadata": {
                 "description": "Tags to apply to resources"
               }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet ID used for private endpoints"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for PostgreSQL private endpoint"
+              }
             }
           },
           "resources": [
@@ -322,20 +579,52 @@
                   "mode": "Disabled"
                 },
                 "network": {
-                  "publicNetworkAccess": "Enabled"
+                  "publicNetworkAccess": "Disabled"
                 }
               }
             },
             {
-              "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
-              "apiVersion": "2025-08-01",
-              "name": "[format('{0}/{1}', format('{0}-postgres', parameters('namePrefix')), 'AllowAllAzureServicesAndResourcesWithinAzureIps')]",
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-postgres-pe', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "properties": {
-                "startIpAddress": "0.0.0.0",
-                "endIpAddress": "0.0.0.0"
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-postgres-connection', parameters('namePrefix'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-postgres', parameters('namePrefix')))]",
+                      "groupIds": [
+                        "postgresqlServer"
+                      ]
+                    }
+                  }
+                ]
               },
               "dependsOn": [
                 "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-postgres', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-postgres-pe', parameters('namePrefix')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "postgres-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-postgres-pe', parameters('namePrefix')))]"
               ]
             },
             {
@@ -394,7 +683,10 @@
             }
           }
         }
-      }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -412,6 +704,12 @@
           "namePrefix": {
             "value": "[parameters('namePrefix')]"
           },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.redisPrivateDnsZoneId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           }
@@ -423,7 +721,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "4782768351886570412"
+              "templateHash": "5939783558971060272"
             }
           },
           "parameters": {
@@ -445,6 +743,18 @@
               "metadata": {
                 "description": "Tags to apply to resources"
               }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet ID used for private endpoints"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for Redis private endpoint"
+              }
             }
           },
           "resources": [
@@ -462,12 +772,56 @@
                 },
                 "enableNonSslPort": false,
                 "minimumTlsVersion": "1.2",
-                "publicNetworkAccess": "Enabled",
+                "publicNetworkAccess": "Disabled",
                 "redisConfiguration": {
                   "aad-enabled": "true",
                   "maxmemory-policy": "allkeys-lru"
                 }
               }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-redis-pe', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-redis-connection', parameters('namePrefix'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix')))]",
+                      "groupIds": [
+                        "redisCache"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Cache/redis', format('{0}-redis', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-redis-pe', parameters('namePrefix')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "redis-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-redis-pe', parameters('namePrefix')))]"
+              ]
             }
           ],
           "outputs": {
@@ -489,7 +843,10 @@
             }
           }
         }
-      }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -507,6 +864,12 @@
           "namePrefix": {
             "value": "[parameters('namePrefix')]"
           },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.serviceBusPrivateDnsZoneId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           }
@@ -518,7 +881,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "2425219830073680831"
+              "templateHash": "11164252895858838499"
             }
           },
           "parameters": {
@@ -539,6 +902,18 @@
               "defaultValue": {},
               "metadata": {
                 "description": "Tags to apply to resources"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet ID used for private endpoints"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for Service Bus private endpoint"
               }
             }
           },
@@ -691,9 +1066,53 @@
                 "tier": "Standard"
               },
               "properties": {
-                "publicNetworkAccess": "Enabled",
+                "publicNetworkAccess": "Disabled",
                 "disableLocalAuth": true
               }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-servicebus-pe', parameters('namePrefix'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-servicebus-connection', parameters('namePrefix'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[resourceId('Microsoft.ServiceBus/namespaces', format('{0}-servicebus', parameters('namePrefix')))]",
+                      "groupIds": [
+                        "namespace"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ServiceBus/namespaces', format('{0}-servicebus', parameters('namePrefix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-servicebus-pe', parameters('namePrefix')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "servicebus-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-servicebus-pe', parameters('namePrefix')))]"
+              ]
             },
             {
               "copy": {
@@ -745,7 +1164,10 @@
             }
           }
         }
-      }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -766,6 +1188,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Enabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -780,7 +1208,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -809,6 +1237,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -828,17 +1274,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -864,6 +1300,7 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'postgres')]"
       ]
     },
@@ -886,6 +1323,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -900,7 +1343,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -929,6 +1372,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -948,17 +1409,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -984,6 +1435,7 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'postgres')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1007,6 +1459,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1021,7 +1479,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1050,6 +1508,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1069,17 +1545,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1106,6 +1572,7 @@
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'redis')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1129,6 +1596,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1143,7 +1616,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1172,6 +1645,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1191,17 +1682,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1228,6 +1709,7 @@
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'postgres')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1251,6 +1733,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1265,7 +1753,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1294,6 +1782,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1313,17 +1819,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1350,6 +1846,7 @@
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'postgres')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1373,6 +1870,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Enabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1387,7 +1890,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1416,6 +1919,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1435,17 +1956,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1474,6 +1985,7 @@
         "[resourceId('Microsoft.Resources/deployments', 'basketApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'catalogApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'orderingApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1497,6 +2009,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1511,7 +2029,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1540,6 +2058,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1559,17 +2095,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1596,6 +2122,7 @@
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'webhooksApi')]"
       ]
     },
@@ -1618,6 +2145,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1632,7 +2165,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1661,6 +2194,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1680,17 +2231,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1716,6 +2257,7 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'postgres')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
       ]
@@ -1739,6 +2281,12 @@
           "appServicePlanId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
+          "publicNetworkAccess": {
+            "value": "Disabled"
+          },
+          "vnetIntegrationSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
+          },
           "tags": {
             "value": "[parameters('tags')]"
           },
@@ -1753,7 +2301,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "7204708798282085414"
+              "templateHash": "10067571104450303044"
             }
           },
           "parameters": {
@@ -1782,6 +2330,24 @@
                 "description": "App settings (environment variables)"
               }
             },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access for the app"
+              }
+            },
+            "vnetIntegrationSubnetId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Subnet ID for App Service VNet integration"
+              }
+            },
             "tags": {
               "type": "object",
               "defaultValue": {},
@@ -1801,17 +2367,7 @@
               "identity": {
                 "type": "SystemAssigned"
               },
-              "properties": {
-                "serverFarmId": "[parameters('appServicePlanId')]",
-                "httpsOnly": true,
-                "siteConfig": {
-                  "linuxFxVersion": "DOTNETCORE|10.0",
-                  "alwaysOn": false,
-                  "http20Enabled": true,
-                  "minTlsVersion": "1.2",
-                  "appSettings": "[parameters('appSettings')]"
-                }
-              }
+              "properties": "[union(createObject('serverFarmId', parameters('appServicePlanId'), 'httpsOnly', true(), 'publicNetworkAccess', parameters('publicNetworkAccess'), 'siteConfig', union(createObject('linuxFxVersion', 'DOTNETCORE|10.0', 'alwaysOn', false(), 'http20Enabled', true(), 'minTlsVersion', '1.2', 'appSettings', parameters('appSettings')), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('vnetRouteAllEnabled', true())))), if(empty(parameters('vnetIntegrationSubnetId')), createObject(), createObject('virtualNetworkSubnetId', parameters('vnetIntegrationSubnetId'))))]"
             }
           ],
           "outputs": {
@@ -1837,7 +2393,648 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-catalog-api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'catalogApi'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'catalogApi'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'catalogApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-basket-api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'basketApi'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'basketApi'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'basketApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-ordering-api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'orderingApi'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'orderingApi'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
+        "[resourceId('Microsoft.Resources/deployments', 'orderingApi')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-webhooks-api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhooksApi'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhooksApi'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
+        "[resourceId('Microsoft.Resources/deployments', 'webhooksApi')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-webhook-client",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhookClient'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhookClient'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
+        "[resourceId('Microsoft.Resources/deployments', 'webhookClient')]"
       ]
     },
     {

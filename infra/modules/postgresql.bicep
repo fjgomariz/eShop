@@ -14,7 +14,12 @@ param administratorLoginPassword string
 @description('Tags to apply to resources')
 param tags object = {}
 
-// Burstable B1ms: cheapest option for dev/test, no private connectivity needed
+@description('Subnet ID used for private endpoints')
+param privateEndpointSubnetId string
+
+@description('Private DNS zone ID for PostgreSQL private endpoint')
+param privateDnsZoneId string
+
 resource postgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' = {
   name: '${namePrefix}-postgres'
   location: location
@@ -37,20 +42,46 @@ resource postgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' =
     highAvailability: {
       mode: 'Disabled'
     }
-    // Public access - no private connectivity for cost optimization
     network: {
-      publicNetworkAccess: 'Enabled'
+      publicNetworkAccess: 'Disabled'
     }
   }
 }
 
-// Allow Azure services to access PostgreSQL
-resource allowAzureServices 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2025-08-01' = {
-  parent: postgresServer
-  name: 'AllowAllAzureServicesAndResourcesWithinAzureIps'
+resource postgresPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: '${namePrefix}-postgres-pe'
+  location: location
+  tags: tags
   properties: {
-    startIpAddress: '0.0.0.0'
-    endIpAddress: '0.0.0.0'
+    subnet: {
+      id: privateEndpointSubnetId
+    }
+    privateLinkServiceConnections: [
+      {
+        name: '${namePrefix}-postgres-connection'
+        properties: {
+          privateLinkServiceId: postgresServer.id
+          groupIds: [
+            'postgresqlServer'
+          ]
+        }
+      }
+    ]
+  }
+}
+
+resource postgresPrivateEndpointDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: postgresPrivateEndpoint
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'postgres-dns'
+        properties: {
+          privateDnsZoneId: privateDnsZoneId
+        }
+      }
+    ]
   }
 }
 
