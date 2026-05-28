@@ -2,6 +2,30 @@
 
 This guide describes how to deploy the eShop application to Azure using a traditional architecture with Application Gateway, API Management (APIM), and App Services.
 
+## Current IaC templates
+
+The `/infra` folder now separates the shared private application platform from the ingress layer:
+
+- `infra/main.bicep`: shared private platform with all App Services on private access
+- `infra/main.appgateway.bicep`: shared platform + Application Gateway ingress
+- `infra/main.frontdoor.bicep`: shared platform + Azure Front Door ingress
+
+Example deployments:
+
+```bash
+az deployment group create \
+  --resource-group rg-eshop \
+  --template-file infra/main.appgateway.bicep \
+  --parameters infra/main.appgateway.bicepparam \
+  --parameters postgresAdminPassword=$POSTGRES_ADMIN_PASSWORD
+
+az deployment group create \
+  --resource-group rg-eshop \
+  --template-file infra/main.frontdoor.bicep \
+  --parameters infra/main.frontdoor.bicepparam \
+  --parameters postgresAdminPassword=$POSTGRES_ADMIN_PASSWORD
+```
+
 ## Architecture Overview
 
 ```

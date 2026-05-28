@@ -52,4 +52,5 @@ resource appService 'Microsoft.Web/sites@2025-03-01' = {
 output appServiceName string = appService.name
 output appServiceUrl string = 'https://${appService.properties.defaultHostName}'
 output appServiceId string = appService.id
+output defaultHostName string = appService.properties.defaultHostName
 output principalId string = appService.identity.principalId

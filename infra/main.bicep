@@ -13,6 +13,13 @@ param postgresAdminUser string = 'eshopadmin'
 @secure()
 param postgresAdminPassword string
 
+@description('Public host names exposed by the selected ingress layer')
+param publicHostNames object = {
+  webApp: '${namePrefix}-webapp.example.com'
+  identityApi: '${namePrefix}-identity.example.com'
+  webhookClient: '${namePrefix}-webhookclient.example.com'
+}
+
 @description('Tags to apply to all resources')
 param tags object = {
   application: 'eShop'
@@ -102,6 +109,10 @@ var commonSettings = [
     name: 'ASPNETCORE_ENVIRONMENT'
     value: 'Production'
   }
+  {
+    name: 'ASPNETCORE_FORWARDEDHEADERS_ENABLED'
+    value: 'true'
+  }
 ]
 
 // Identity API
@@ -111,7 +122,7 @@ module identityApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-identity-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
-    publicNetworkAccess: 'Enabled'
+    publicNetworkAccess: 'Disabled'
     vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
@@ -121,11 +132,11 @@ module identityApi 'modules/appservice.bicep' = {
       }
       {
         name: 'WebAppClient'
-        value: 'https://${namePrefix}-webapp.azurewebsites.net'
+        value: 'https://${publicHostNames.webApp}'
       }
       {
         name: 'WebhooksWebClient'
-        value: 'https://${namePrefix}-webhookclient.azurewebsites.net'
+        value: 'https://${publicHostNames.webhookClient}'
       }
       {
         name: 'BasketApiClient'
@@ -270,7 +281,7 @@ module webApp 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-webapp'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
-    publicNetworkAccess: 'Enabled'
+    publicNetworkAccess: 'Disabled'
     vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
@@ -296,11 +307,11 @@ module webApp 'modules/appservice.bicep' = {
       }
       {
         name: 'IdentityUrl'
-        value: identityApi.outputs.appServiceUrl
+        value: 'https://${publicHostNames.identityApi}'
       }
       {
         name: 'CallBackUrl'
-        value: 'https://${namePrefix}-webapp.azurewebsites.net'
+        value: 'https://${publicHostNames.webApp}'
       }
     ])
   }
@@ -319,11 +330,11 @@ module webhookClient 'modules/appservice.bicep' = {
     appSettings: concat(commonSettings, [
       {
         name: 'IdentityUrl'
-        value: identityApi.outputs.appServiceUrl
+        value: 'https://${publicHostNames.identityApi}'
       }
       {
         name: 'CallBackUrl'
-        value: 'https://${namePrefix}-webhookclient.azurewebsites.net'
+        value: 'https://${publicHostNames.webhookClient}'
       }
       {
         name: 'WebhooksApiUrl'
@@ -385,6 +396,18 @@ module paymentProcessor 'modules/appservice.bicep' = {
 
 // ─── Internal App Services Private Endpoints ───────────────────────────────────
 
+module peIdentityApi 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-identity-api'
+  params: {
+    location: location
+    appName: identityApi.outputs.appServiceName
+    appServiceId: identityApi.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
 module peCatalogApi 'modules/appservice-private-endpoint.bicep' = {
   name: 'pe-catalog-api'
   params: {
@@ -439,6 +462,18 @@ module peWebhookClient 'modules/appservice-private-endpoint.bicep' = {
     location: location
     appName: webhookClient.outputs.appServiceName
     appServiceId: webhookClient.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
+module peWebApp 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-webapp'
+  params: {
+    location: location
+    appName: webApp.outputs.appServiceName
+    appServiceId: webApp.outputs.appServiceId
     privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
     privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
     tags: tags
@@ -527,6 +562,13 @@ output basketApiUrl string = basketApi.outputs.appServiceUrl
 output orderingApiUrl string = orderingApi.outputs.appServiceUrl
 output webhooksApiUrl string = webhooksApi.outputs.appServiceUrl
 output webAppUrl string = webApp.outputs.appServiceUrl
+output identityApiId string = identityApi.outputs.appServiceId
+output webAppId string = webApp.outputs.appServiceId
+output webhookClientId string = webhookClient.outputs.appServiceId
+output identityApiDefaultHostName string = identityApi.outputs.defaultHostName
+output webAppDefaultHostName string = webApp.outputs.defaultHostName
+output webhookClientDefaultHostName string = webhookClient.outputs.defaultHostName
+output applicationGatewaySubnetId string = network.outputs.applicationGatewaySubnetId
 output appInsightsConnectionString string = appInsights.outputs.appInsightsConnectionString
 output postgresServerFqdn string = postgres.outputs.serverFqdn
 output redisHostName string = redis.outputs.redisHostName

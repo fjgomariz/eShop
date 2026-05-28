@@ -57,6 +57,12 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           }
         }
       }
+      {
+        name: 'application-gateway'
+        properties: {
+          addressPrefix: '10.42.3.0/24'
+        }
+      }
     ]
   }
 }
@@ -118,6 +124,7 @@ resource webAppsDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2
 output vnetId string = vnet.id
 output appIntegrationSubnetId string = '${vnet.id}/subnets/app-integration'
 output privateEndpointsSubnetId string = '${vnet.id}/subnets/private-endpoints'
+output applicationGatewaySubnetId string = '${vnet.id}/subnets/application-gateway'
 output postgresPrivateDnsZoneId string = postgresPrivateDnsZone.id
 output redisPrivateDnsZoneId string = redisPrivateDnsZone.id
 output webAppsPrivateDnsZoneId string = webAppsPrivateDnsZone.id

@@ -1,6 +1,8 @@
 using './main.bicep'
 
 // ─── Required parameters ──────────────────────────────────────────────────────
+// This template now deploys the shared private application platform only.
+// Use infra/main.appgateway.bicep or infra/main.frontdoor.bicep for end-to-end ingress scenarios.
 // Set POSTGRES_ADMIN_PASSWORD environment variable before deploying:
 //   export POSTGRES_ADMIN_PASSWORD='<YourStrongPassword>'
 //   az deployment group create \
@@ -18,6 +20,12 @@ param namePrefix = 'eshopfjg'
 param location = 'swedencentral'
 
 param postgresAdminUser = 'eshopadmin'
+
+param publicHostNames = {
+  webApp: 'eshop-webapp.example.com'
+  identityApi: 'eshop-identity.example.com'
+  webhookClient: 'eshop-webhookclient.example.com'
+}
 
 param tags = {
   application: 'eShop'

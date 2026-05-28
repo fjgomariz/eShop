@@ -160,5 +160,5 @@ For stronger control, you can use environment-level secrets:
 ## Notes
 
 - This workflow deploys application code only. It does not provision Azure infrastructure.
-- Provisioning remains managed by Bicep (`infra/main.bicep`).
+- Provisioning remains managed by Bicep (`infra/main.bicep` for the shared private platform, plus `infra/main.appgateway.bicep` or `infra/main.frontdoor.bicep` for ingress).
 - Ensure the app names generated from `name_prefix` already exist in Azure before running.
