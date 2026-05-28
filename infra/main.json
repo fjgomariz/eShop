@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "18380196067508266314"
+      "templateHash": "16360782563919149953"
     }
   },
   "parameters": {
@@ -254,7 +254,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "3886643298914784512"
+              "templateHash": "4357444058487859183"
             }
           },
           "parameters": {
@@ -327,7 +327,7 @@
                     "name": "private-endpoints",
                     "properties": {
                       "addressPrefix": "10.42.2.0/24",
-                      "privateEndpointNetworkPolicies": "Disabled",
+                      "privateEndpointNetworkPolicies": "Enabled",
                       "networkSecurityGroup": {
                         "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-pe-nsg', parameters('namePrefix')))]"
                       }
