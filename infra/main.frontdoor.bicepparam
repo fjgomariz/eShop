@@ -12,8 +12,6 @@ using './main.frontdoor.bicep'
 // After deployment, approve the pending Azure Front Door private link requests on the
 // WebApp, Identity API, and Webhook Client App Services if Azure leaves them in Pending state.
 
-param postgresAdminPassword = 'Corp123!'
-
 param namePrefix = 'eshopfjg'
 
 param location = 'swedencentral'

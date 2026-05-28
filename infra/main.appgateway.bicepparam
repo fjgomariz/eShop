@@ -13,8 +13,6 @@ using './main.appgateway.bicep'
 //     --parameters postgresAdminPassword=$POSTGRES_ADMIN_PASSWORD
 // Add the certificate parameters above if you want HTTPS listeners on Application Gateway.
 
-param postgresAdminPassword = 'Corp123!'
-
 param namePrefix = 'eshopfjg'
 
 param location = 'swedencentral'

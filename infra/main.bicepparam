@@ -11,8 +11,6 @@ using './main.bicep'
 //     --parameters infra/main.bicepparam \
 //     --parameters postgresAdminPassword=$POSTGRES_ADMIN_PASSWORD
 
-param postgresAdminPassword = 'Corp123!'
-
 // ─── Optional overrides ───────────────────────────────────────────────────────
 
 param namePrefix = 'eshopfjg'
