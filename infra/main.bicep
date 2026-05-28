@@ -41,6 +41,17 @@ module appServicePlan 'modules/appserviceplan.bicep' = {
   }
 }
 
+// ─── Network Foundation ─────────────────────────────────────────────────────────
+
+module network 'modules/network.bicep' = {
+  name: 'network'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    tags: tags
+  }
+}
+
 // ─── Data & Messaging ─────────────────────────────────────────────────────────
 
 module postgres 'modules/postgresql.bicep' = {
@@ -50,6 +61,8 @@ module postgres 'modules/postgresql.bicep' = {
     namePrefix: namePrefix
     administratorLogin: postgresAdminUser
     administratorLoginPassword: postgresAdminPassword
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.postgresPrivateDnsZoneId
     tags: tags
   }
 }
@@ -59,6 +72,8 @@ module redis 'modules/redis.bicep' = {
   params: {
     location: location
     namePrefix: namePrefix
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.redisPrivateDnsZoneId
     tags: tags
   }
 }
@@ -68,6 +83,8 @@ module serviceBus 'modules/servicebus.bicep' = {
   params: {
     location: location
     namePrefix: namePrefix
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.serviceBusPrivateDnsZoneId
     tags: tags
   }
 }
@@ -96,6 +113,8 @@ module identityApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-identity-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Enabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -133,6 +152,8 @@ module catalogApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-catalog-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -158,6 +179,8 @@ module basketApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-basket-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -187,6 +210,8 @@ module orderingApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-ordering-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -216,6 +241,8 @@ module webhooksApi 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-webhooks-api'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -245,6 +272,8 @@ module webApp 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-webapp'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Enabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -286,6 +315,8 @@ module webhookClient 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-webhookclient'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -311,6 +342,8 @@ module orderProcessor 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-orderprocessor'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -336,6 +369,8 @@ module paymentProcessor 'modules/appservice.bicep' = {
     location: location
     appName: '${namePrefix}-paymentprocessor'
     appServicePlanId: appServicePlan.outputs.appServicePlanId
+    publicNetworkAccess: 'Disabled'
+    vnetIntegrationSubnetId: network.outputs.appIntegrationSubnetId
     tags: tags
     appSettings: concat(commonSettings, [
       {
@@ -347,6 +382,68 @@ module paymentProcessor 'modules/appservice.bicep' = {
         value: 'PaymentProcessor'
       }
     ])
+  }
+}
+
+// ─── Internal App Services Private Endpoints ───────────────────────────────────
+
+module peCatalogApi 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-catalog-api'
+  params: {
+    location: location
+    appName: catalogApi.outputs.appServiceName
+    appServiceId: catalogApi.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
+module peBasketApi 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-basket-api'
+  params: {
+    location: location
+    appName: basketApi.outputs.appServiceName
+    appServiceId: basketApi.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
+module peOrderingApi 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-ordering-api'
+  params: {
+    location: location
+    appName: orderingApi.outputs.appServiceName
+    appServiceId: orderingApi.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
+module peWebhooksApi 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-webhooks-api'
+  params: {
+    location: location
+    appName: webhooksApi.outputs.appServiceName
+    appServiceId: webhooksApi.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
+  }
+}
+
+module peWebhookClient 'modules/appservice-private-endpoint.bicep' = {
+  name: 'pe-webhook-client'
+  params: {
+    location: location
+    appName: webhookClient.outputs.appServiceName
+    appServiceId: webhookClient.outputs.appServiceId
+    privateEndpointSubnetId: network.outputs.privateEndpointsSubnetId
+    privateDnsZoneId: network.outputs.webAppsPrivateDnsZoneId
+    tags: tags
   }
 }
 

@@ -7,7 +7,12 @@ param namePrefix string
 @description('Tags to apply to resources')
 param tags object = {}
 
-// Basic C1 (1 GB): cheaper option, no private connectivity
+@description('Subnet ID used for private endpoints')
+param privateEndpointSubnetId string
+
+@description('Private DNS zone ID for Redis private endpoint')
+param privateDnsZoneId string
+
 resource redisCache 'Microsoft.Cache/redis@2024-11-01' = {
   name: '${namePrefix}-redis'
   location: location
@@ -20,12 +25,48 @@ resource redisCache 'Microsoft.Cache/redis@2024-11-01' = {
     }
     enableNonSslPort: false
     minimumTlsVersion: '1.2'
-    // Public access - no private connectivity for cost optimization
-    publicNetworkAccess: 'Enabled'
+    publicNetworkAccess: 'Disabled'
     redisConfiguration: {
       'aad-enabled': 'true'
       'maxmemory-policy': 'allkeys-lru'
     }
+  }
+}
+
+resource redisPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: '${namePrefix}-redis-pe'
+  location: location
+  tags: tags
+  properties: {
+    subnet: {
+      id: privateEndpointSubnetId
+    }
+    privateLinkServiceConnections: [
+      {
+        name: '${namePrefix}-redis-connection'
+        properties: {
+          privateLinkServiceId: redisCache.id
+          groupIds: [
+            'redisCache'
+          ]
+        }
+      }
+    ]
+  }
+}
+
+resource redisPrivateEndpointDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: redisPrivateEndpoint
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'redis-dns'
+        properties: {
+          privateDnsZoneId: privateDnsZoneId
+        }
+      }
+    ]
   }
 }
 
