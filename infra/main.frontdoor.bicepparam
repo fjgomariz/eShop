@@ -18,6 +18,8 @@ param location = 'swedencentral'
 
 param postgresAdminUser = 'eshopadmin'
 
+param postgresAdminPassword = readEnvironmentVariable('POSTGRES_ADMIN_PASSWORD', '')
+
 param frontDoorEndpointNames = {
   webApp: 'eshopfjg-webapp-fd'
   identityApi: 'eshopfjg-identity-fd'

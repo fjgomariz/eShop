@@ -19,6 +19,8 @@ param location = 'swedencentral'
 
 param postgresAdminUser = 'eshopadmin'
 
+param postgresAdminPassword = readEnvironmentVariable('POSTGRES_ADMIN_PASSWORD', '')
+
 param publicHostNames = {
   webApp: 'eshop-webapp.contoso.com'
   identityApi: 'eshop-identity.contoso.com'

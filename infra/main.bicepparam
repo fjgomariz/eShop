@@ -20,6 +20,8 @@ param location = 'swedencentral'
 
 param postgresAdminUser = 'eshopadmin'
 
+param postgresAdminPassword = readEnvironmentVariable('POSTGRES_ADMIN_PASSWORD', '')
+
 param publicHostNames = {
   webApp: 'eshop-webapp.example.com'
   identityApi: 'eshop-identity.example.com'
