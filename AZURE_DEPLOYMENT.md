@@ -26,6 +26,14 @@ az deployment group create \
   --parameters postgresAdminPassword=$POSTGRES_ADMIN_PASSWORD
 ```
 
+Application Gateway now supports two ingress modes:
+
+- `publicEndpointMode = 'ports'` (**default**): no DNS required. The gateway exposes:
+  - `WebApp` on port `80` (or `443` when you provide a certificate)
+  - `Identity API` on port `8081`
+  - `WebhookClient` on port `8082`
+- `publicEndpointMode = 'hostnames'`: keeps host-based listeners and requires DNS records for every hostname in `publicHostNames`.
+
 ## Architecture Overview
 
 ```

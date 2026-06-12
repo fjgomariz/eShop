@@ -20,6 +20,13 @@ param publicHostNames object = {
   webhookClient: '${namePrefix}-webhookclient.example.com'
 }
 
+@description('Public base URLs exposed by the selected ingress layer')
+param publicBaseUrls object = {
+  webApp: 'https://${publicHostNames.webApp}'
+  identityApi: 'https://${publicHostNames.identityApi}'
+  webhookClient: 'https://${publicHostNames.webhookClient}'
+}
+
 @description('Tags to apply to all resources')
 param tags object = {
   application: 'eShop'
@@ -132,11 +139,11 @@ module identityApi 'modules/appservice.bicep' = {
       }
       {
         name: 'WebAppClient'
-        value: 'https://${publicHostNames.webApp}'
+        value: publicBaseUrls.webApp
       }
       {
         name: 'WebhooksWebClient'
-        value: 'https://${publicHostNames.webhookClient}'
+        value: publicBaseUrls.webhookClient
       }
       {
         name: 'BasketApiClient'
@@ -307,11 +314,11 @@ module webApp 'modules/appservice.bicep' = {
       }
       {
         name: 'IdentityUrl'
-        value: 'https://${publicHostNames.identityApi}'
+        value: publicBaseUrls.identityApi
       }
       {
         name: 'CallBackUrl'
-        value: 'https://${publicHostNames.webApp}'
+        value: publicBaseUrls.webApp
       }
     ])
   }
@@ -330,11 +337,11 @@ module webhookClient 'modules/appservice.bicep' = {
     appSettings: concat(commonSettings, [
       {
         name: 'IdentityUrl'
-        value: 'https://${publicHostNames.identityApi}'
+        value: publicBaseUrls.identityApi
       }
       {
         name: 'CallBackUrl'
-        value: 'https://${publicHostNames.webhookClient}'
+        value: publicBaseUrls.webhookClient
       }
       {
         name: 'WebhooksApiUrl'
