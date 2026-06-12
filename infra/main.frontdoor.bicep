@@ -35,6 +35,12 @@ var publicHostNames = {
   webhookClient: '${frontDoorEndpointNames.webhookClient}.${frontDoorDomainSuffix}'
 }
 
+var publicBaseUrls = {
+  webApp: 'https://${publicHostNames.webApp}'
+  identityApi: 'https://${publicHostNames.identityApi}'
+  webhookClient: 'https://${publicHostNames.webhookClient}'
+}
+
 module platform 'main.bicep' = {
   name: 'platform'
   params: {
@@ -43,6 +49,7 @@ module platform 'main.bicep' = {
     postgresAdminUser: postgresAdminUser
     postgresAdminPassword: postgresAdminPassword
     publicHostNames: publicHostNames
+    publicBaseUrls: publicBaseUrls
     tags: tags
   }
 }
