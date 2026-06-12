@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.43.8.12551",
-      "templateHash": "16360782563919149953"
+      "templateHash": "5818018795801860356"
     }
   },
   "parameters": {
@@ -36,6 +36,28 @@
       "type": "securestring",
       "metadata": {
         "description": "PostgreSQL administrator password"
+      }
+    },
+    "publicHostNames": {
+      "type": "object",
+      "defaultValue": {
+        "webApp": "[format('{0}-webapp.example.com', parameters('namePrefix'))]",
+        "identityApi": "[format('{0}-identity.example.com', parameters('namePrefix'))]",
+        "webhookClient": "[format('{0}-webhookclient.example.com', parameters('namePrefix'))]"
+      },
+      "metadata": {
+        "description": "Public host names exposed by the selected ingress layer"
+      }
+    },
+    "publicBaseUrls": {
+      "type": "object",
+      "defaultValue": {
+        "webApp": "[format('https://{0}', parameters('publicHostNames').webApp)]",
+        "identityApi": "[format('https://{0}', parameters('publicHostNames').identityApi)]",
+        "webhookClient": "[format('https://{0}', parameters('publicHostNames').webhookClient)]"
+      },
+      "metadata": {
+        "description": "Public base URLs exposed by the selected ingress layer"
       }
     },
     "tags": {
@@ -254,7 +276,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "4357444058487859183"
+              "templateHash": "14855710056353312185"
             }
           },
           "parameters": {
@@ -332,6 +354,12 @@
                         "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('{0}-pe-nsg', parameters('namePrefix')))]"
                       }
                     }
+                  },
+                  {
+                    "name": "application-gateway",
+                    "properties": {
+                      "addressPrefix": "10.42.3.0/24"
+                    }
                   }
                 ]
               },
@@ -351,13 +379,6 @@
               "type": "Microsoft.Network/privateDnsZones",
               "apiVersion": "2024-06-01",
               "name": "privatelink.redis.cache.windows.net",
-              "location": "global",
-              "tags": "[parameters('tags')]"
-            },
-            {
-              "type": "Microsoft.Network/privateDnsZones",
-              "apiVersion": "2024-06-01",
-              "name": "privatelink.servicebus.windows.net",
               "location": "global",
               "tags": "[parameters('tags')]"
             },
@@ -403,22 +424,6 @@
             {
               "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
               "apiVersion": "2024-06-01",
-              "name": "[format('{0}/{1}', 'privatelink.servicebus.windows.net', format('{0}-servicebus-vnet-link', parameters('namePrefix')))]",
-              "location": "global",
-              "properties": {
-                "registrationEnabled": false,
-                "virtualNetwork": {
-                  "id": "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
-                }
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.servicebus.windows.net')]",
-                "[resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix')))]"
-              ]
-            },
-            {
-              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
-              "apiVersion": "2024-06-01",
               "name": "[format('{0}/{1}', 'privatelink.azurewebsites.net', format('{0}-webapps-vnet-link', parameters('namePrefix')))]",
               "location": "global",
               "properties": {
@@ -446,6 +451,10 @@
               "type": "string",
               "value": "[format('{0}/subnets/private-endpoints', resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix'))))]"
             },
+            "applicationGatewaySubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/application-gateway', resourceId('Microsoft.Network/virtualNetworks', format('{0}-vnet', parameters('namePrefix'))))]"
+            },
             "postgresPrivateDnsZoneId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.postgres.database.azure.com')]"
@@ -453,10 +462,6 @@
             "redisPrivateDnsZoneId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.redis.cache.windows.net')]"
-            },
-            "serviceBusPrivateDnsZoneId": {
-              "type": "string",
-              "value": "[resourceId('Microsoft.Network/privateDnsZones', 'privatelink.servicebus.windows.net')]"
             },
             "webAppsPrivateDnsZoneId": {
               "type": "string",
@@ -864,12 +869,6 @@
           "namePrefix": {
             "value": "[parameters('namePrefix')]"
           },
-          "privateEndpointSubnetId": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
-          },
-          "privateDnsZoneId": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.serviceBusPrivateDnsZoneId.value]"
-          },
           "tags": {
             "value": "[parameters('tags')]"
           }
@@ -881,7 +880,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "11164252895858838499"
+              "templateHash": "1584101910980019610"
             }
           },
           "parameters": {
@@ -902,18 +901,6 @@
               "defaultValue": {},
               "metadata": {
                 "description": "Tags to apply to resources"
-              }
-            },
-            "privateEndpointSubnetId": {
-              "type": "string",
-              "metadata": {
-                "description": "Subnet ID used for private endpoints"
-              }
-            },
-            "privateDnsZoneId": {
-              "type": "string",
-              "metadata": {
-                "description": "Private DNS zone ID for Service Bus private endpoint"
               }
             }
           },
@@ -1066,53 +1053,8 @@
                 "tier": "Standard"
               },
               "properties": {
-                "publicNetworkAccess": "Disabled",
                 "disableLocalAuth": true
               }
-            },
-            {
-              "type": "Microsoft.Network/privateEndpoints",
-              "apiVersion": "2024-05-01",
-              "name": "[format('{0}-servicebus-pe', parameters('namePrefix'))]",
-              "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]",
-              "properties": {
-                "subnet": {
-                  "id": "[parameters('privateEndpointSubnetId')]"
-                },
-                "privateLinkServiceConnections": [
-                  {
-                    "name": "[format('{0}-servicebus-connection', parameters('namePrefix'))]",
-                    "properties": {
-                      "privateLinkServiceId": "[resourceId('Microsoft.ServiceBus/namespaces', format('{0}-servicebus', parameters('namePrefix')))]",
-                      "groupIds": [
-                        "namespace"
-                      ]
-                    }
-                  }
-                ]
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ServiceBus/namespaces', format('{0}-servicebus', parameters('namePrefix')))]"
-              ]
-            },
-            {
-              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
-              "apiVersion": "2024-05-01",
-              "name": "[format('{0}/{1}', format('{0}-servicebus-pe', parameters('namePrefix')), 'default')]",
-              "properties": {
-                "privateDnsZoneConfigs": [
-                  {
-                    "name": "servicebus-dns",
-                    "properties": {
-                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
-                    }
-                  }
-                ]
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-servicebus-pe', parameters('namePrefix')))]"
-              ]
             },
             {
               "copy": {
@@ -1164,10 +1106,7 @@
             }
           }
         }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', 'network')]"
-      ]
+      }
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -1189,7 +1128,7 @@
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
           "publicNetworkAccess": {
-            "value": "Enabled"
+            "value": "Disabled"
           },
           "vnetIntegrationSubnetId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
@@ -1198,7 +1137,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__identitydb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.identityDbConnectionString.value), createObject('name', 'WebAppClient', 'value', format('https://{0}-webapp.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'WebhooksWebClient', 'value', format('https://{0}-webhookclient.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'BasketApiClient', 'value', format('https://{0}-basket-api.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'OrderingApiClient', 'value', format('https://{0}-ordering-api.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'WebhooksApiClient', 'value', format('https://{0}-webhooks-api.azurewebsites.net', parameters('namePrefix')))))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__identitydb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.identityDbConnectionString.value), createObject('name', 'WebAppClient', 'value', parameters('publicBaseUrls').webApp), createObject('name', 'WebhooksWebClient', 'value', parameters('publicBaseUrls').webhookClient), createObject('name', 'BasketApiClient', 'value', format('https://{0}-basket-api.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'OrderingApiClient', 'value', format('https://{0}-ordering-api.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'WebhooksApiClient', 'value', format('https://{0}-webhooks-api.azurewebsites.net', parameters('namePrefix')))))]"
           }
         },
         "template": {
@@ -1208,7 +1147,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1289,6 +1228,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -1333,7 +1276,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__catalogdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.catalogDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Catalog')))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__catalogdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.catalogDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Catalog')))]"
           }
         },
         "template": {
@@ -1343,7 +1286,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1424,6 +1367,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -1469,7 +1416,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__Redis', 'value', reference(resourceId('Microsoft.Resources/deployments', 'redis'), '2025-04-01').outputs.redisConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Basket'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__Redis', 'value', reference(resourceId('Microsoft.Resources/deployments', 'redis'), '2025-04-01').outputs.redisConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Basket'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
           }
         },
         "template": {
@@ -1479,7 +1426,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1560,6 +1507,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -1606,7 +1557,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__orderingdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.orderingDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Ordering'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__orderingdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.orderingDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Ordering'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
           }
         },
         "template": {
@@ -1616,7 +1567,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1697,6 +1648,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -1743,7 +1698,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__webhooksdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.webhooksDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Webhooks'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__webhooksdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.webhooksDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Webhooks'), createObject('name', 'Identity__Url', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
           }
         },
         "template": {
@@ -1753,7 +1708,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1834,6 +1789,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -1871,7 +1830,7 @@
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'appServicePlan'), '2025-04-01').outputs.appServicePlanId.value]"
           },
           "publicNetworkAccess": {
-            "value": "Enabled"
+            "value": "Disabled"
           },
           "vnetIntegrationSubnetId": {
             "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.appIntegrationSubnetId.value]"
@@ -1880,7 +1839,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Ordering.webapp'), createObject('name', 'Services__Basket', 'value', reference(resourceId('Microsoft.Resources/deployments', 'basketApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'Services__Catalog', 'value', reference(resourceId('Microsoft.Resources/deployments', 'catalogApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'Services__Ordering', 'value', reference(resourceId('Microsoft.Resources/deployments', 'orderingApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'IdentityUrl', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'CallBackUrl', 'value', format('https://{0}-webapp.azurewebsites.net', parameters('namePrefix')))))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'Ordering.webapp'), createObject('name', 'Services__Basket', 'value', reference(resourceId('Microsoft.Resources/deployments', 'basketApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'Services__Catalog', 'value', reference(resourceId('Microsoft.Resources/deployments', 'catalogApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'Services__Ordering', 'value', reference(resourceId('Microsoft.Resources/deployments', 'orderingApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'IdentityUrl', 'value', parameters('publicBaseUrls').identityApi), createObject('name', 'CallBackUrl', 'value', parameters('publicBaseUrls').webApp)))]"
           }
         },
         "template": {
@@ -1890,7 +1849,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -1972,6 +1931,10 @@
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
             },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
+            },
             "principalId": {
               "type": "string",
               "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01', 'full').identity.principalId]"
@@ -1984,7 +1947,6 @@
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'basketApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'catalogApi')]",
-        "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'orderingApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
@@ -2019,7 +1981,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'IdentityUrl', 'value', reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceUrl.value), createObject('name', 'CallBackUrl', 'value', format('https://{0}-webhookclient.azurewebsites.net', parameters('namePrefix'))), createObject('name', 'WebhooksApiUrl', 'value', reference(resourceId('Microsoft.Resources/deployments', 'webhooksApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'IdentityUrl', 'value', parameters('publicBaseUrls').identityApi), createObject('name', 'CallBackUrl', 'value', parameters('publicBaseUrls').webhookClient), createObject('name', 'WebhooksApiUrl', 'value', reference(resourceId('Microsoft.Resources/deployments', 'webhooksApi'), '2025-04-01').outputs.appServiceUrl.value)))]"
           }
         },
         "template": {
@@ -2029,7 +1991,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -2111,6 +2073,10 @@
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
             },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
+            },
             "principalId": {
               "type": "string",
               "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01', 'full').identity.principalId]"
@@ -2121,7 +2087,6 @@
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', 'appInsights')]",
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
-        "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
         "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'webhooksApi')]"
       ]
@@ -2155,7 +2120,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__orderingdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.orderingDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'OrderProcessor')))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__orderingdb', 'value', reference(resourceId('Microsoft.Resources/deployments', 'postgres'), '2025-04-01').outputs.orderingDbConnectionString.value), createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'OrderProcessor')))]"
           }
         },
         "template": {
@@ -2165,7 +2130,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -2246,6 +2211,10 @@
             "appServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
+            },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
             },
             "principalId": {
               "type": "string",
@@ -2291,7 +2260,7 @@
             "value": "[parameters('tags')]"
           },
           "appSettings": {
-            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production')), createArray(createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'PaymentProcessor')))]"
+            "value": "[concat(createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Resources/deployments', 'appInsights'), '2025-04-01').outputs.appInsightsConnectionString.value), createObject('name', 'ApplicationInsightsAgent_EXTENSION_VERSION', 'value', '~3'), createObject('name', 'ASPNETCORE_ENVIRONMENT', 'value', 'Production'), createObject('name', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'value', 'true')), createArray(createObject('name', 'ConnectionStrings__EventBus', 'value', reference(resourceId('Microsoft.Resources/deployments', 'serviceBus'), '2025-04-01').outputs.serviceBusEndpoint.value), createObject('name', 'EventBus__SubscriptionClientName', 'value', 'PaymentProcessor')))]"
           }
         },
         "template": {
@@ -2301,7 +2270,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.43.8.12551",
-              "templateHash": "10067571104450303044"
+              "templateHash": "1825029414369232504"
             }
           },
           "parameters": {
@@ -2383,6 +2352,10 @@
               "type": "string",
               "value": "[resourceId('Microsoft.Web/sites', parameters('appName'))]"
             },
+            "defaultHostName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01').defaultHostName]"
+            },
             "principalId": {
               "type": "string",
               "value": "[reference(resourceId('Microsoft.Web/sites', parameters('appName')), '2025-03-01', 'full').identity.principalId]"
@@ -2395,6 +2368,134 @@
         "[resourceId('Microsoft.Resources/deployments', 'appServicePlan')]",
         "[resourceId('Microsoft.Resources/deployments', 'network')]",
         "[resourceId('Microsoft.Resources/deployments', 'serviceBus')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "pe-identity-api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'identityApi')]",
+        "[resourceId('Microsoft.Resources/deployments', 'network')]"
       ]
     },
     {
@@ -3040,6 +3141,134 @@
     {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
+      "name": "pe-webapp",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webApp'), '2025-04-01').outputs.appServiceName.value]"
+          },
+          "appServiceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webApp'), '2025-04-01').outputs.appServiceId.value]"
+          },
+          "privateEndpointSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.privateEndpointsSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.webAppsPrivateDnsZoneId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "11909719504332487764"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for resources"
+              }
+            },
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service name"
+              }
+            },
+            "appServiceId": {
+              "type": "string",
+              "metadata": {
+                "description": "App Service resource ID"
+              }
+            },
+            "privateEndpointSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private endpoint subnet ID"
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone ID for App Service private link"
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}-pe', parameters('appName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "subnet": {
+                  "id": "[parameters('privateEndpointSubnetId')]"
+                },
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "[format('{0}-connection', parameters('appName'))]",
+                    "properties": {
+                      "privateLinkServiceId": "[parameters('appServiceId')]",
+                      "groupIds": [
+                        "sites"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('{0}-pe', parameters('appName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "webapps-dns",
+                    "properties": {
+                      "privateDnsZoneId": "[parameters('privateDnsZoneId')]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateEndpoints', format('{0}-pe', parameters('appName')))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'network')]",
+        "[resourceId('Microsoft.Resources/deployments', 'webApp')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
       "name": "sbRole-catalog",
       "properties": {
         "expressionEvaluationOptions": {
@@ -3594,6 +3823,34 @@
     "webAppUrl": {
       "type": "string",
       "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webApp'), '2025-04-01').outputs.appServiceUrl.value]"
+    },
+    "identityApiId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.appServiceId.value]"
+    },
+    "webAppId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webApp'), '2025-04-01').outputs.appServiceId.value]"
+    },
+    "webhookClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhookClient'), '2025-04-01').outputs.appServiceId.value]"
+    },
+    "identityApiDefaultHostName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'identityApi'), '2025-04-01').outputs.defaultHostName.value]"
+    },
+    "webAppDefaultHostName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webApp'), '2025-04-01').outputs.defaultHostName.value]"
+    },
+    "webhookClientDefaultHostName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'webhookClient'), '2025-04-01').outputs.defaultHostName.value]"
+    },
+    "applicationGatewaySubnetId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'network'), '2025-04-01').outputs.applicationGatewaySubnetId.value]"
     },
     "appInsightsConnectionString": {
       "type": "string",

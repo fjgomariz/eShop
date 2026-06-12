@@ -10,8 +10,25 @@ param tags object = {}
 @description('Subnet ID dedicated to Application Gateway')
 param applicationGatewaySubnetId string
 
+@description('Public IP resource ID associated with the gateway')
+param publicIpAddressId string
+
+@description('How Application Gateway publishes the frontend endpoints')
+@allowed([
+  'ports'
+  'hostnames'
+])
+param publicEndpointMode string = 'ports'
+
 @description('Public host names exposed by the gateway')
 param publicHostNames object
+
+@description('Frontend ports used when publicEndpointMode is "ports"')
+param frontendPorts object = {
+  webApp: 80
+  identityApi: 8081
+  webhookClient: 8082
+}
 
 @description('Backend default host names for private App Services')
 param backendHostNames object
@@ -27,18 +44,6 @@ param frontendCertificatePassword string = ''
 var listenerProtocol = empty(frontendCertificateData) ? 'Http' : 'Https'
 var frontendPort = empty(frontendCertificateData) ? 80 : 443
 var frontendPortName = empty(frontendCertificateData) ? 'frontend-http' : 'frontend-https'
-
-resource publicIp 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
-  name: '${namePrefix}-appgw-pip'
-  location: location
-  tags: tags
-  sku: {
-    name: 'Standard'
-  }
-  properties: {
-    publicIPAllocationMethod: 'Static'
-  }
-}
 
 resource appGateway 'Microsoft.Network/applicationGateways@2024-05-01' = {
   name: '${namePrefix}-appgw'
@@ -65,19 +70,40 @@ resource appGateway 'Microsoft.Network/applicationGateways@2024-05-01' = {
         name: 'publicFrontendIp'
         properties: {
           publicIPAddress: {
-            id: publicIp.id
+            id: publicIpAddressId
           }
         }
       }
     ]
-    frontendPorts: [
-      {
-        name: frontendPortName
-        properties: {
-          port: frontendPort
-        }
-      }
-    ]
+    frontendPorts: publicEndpointMode == 'hostnames'
+      ? [
+          {
+            name: frontendPortName
+            properties: {
+              port: frontendPort
+            }
+          }
+        ]
+      : [
+          {
+            name: 'webapp-frontend-port'
+            properties: {
+              port: frontendPorts.webApp
+            }
+          }
+          {
+            name: 'identity-frontend-port'
+            properties: {
+              port: frontendPorts.identityApi
+            }
+          }
+          {
+            name: 'webhookclient-frontend-port'
+            properties: {
+              port: frontendPorts.webhookClient
+            }
+          }
+        ]
     sslCertificates: empty(frontendCertificateData) ? [] : [
       {
         name: 'frontend-certificate'
@@ -210,59 +236,110 @@ resource appGateway 'Microsoft.Network/applicationGateways@2024-05-01' = {
         }
       }
     ]
-    httpListeners: [
-      {
-        name: 'webapp-listener'
-        properties: union({
-          frontendIPConfiguration: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+    httpListeners: publicEndpointMode == 'hostnames'
+      ? [
+          {
+            name: 'webapp-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
+              }
+              protocol: listenerProtocol
+              hostName: publicHostNames.webApp
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-          frontendPort: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
+          {
+            name: 'identity-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
+              }
+              protocol: listenerProtocol
+              hostName: publicHostNames.identityApi
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-          protocol: listenerProtocol
-          hostName: publicHostNames.webApp
-        }, empty(frontendCertificateData) ? {} : {
-          sslCertificate: {
-            id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+          {
+            name: 'webhookclient-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
+              }
+              protocol: listenerProtocol
+              hostName: publicHostNames.webhookClient
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-        })
-      }
-      {
-        name: 'identity-listener'
-        properties: union({
-          frontendIPConfiguration: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+        ]
+      : [
+          {
+            name: 'webapp-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', 'webapp-frontend-port')
+              }
+              protocol: listenerProtocol
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-          frontendPort: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
+          {
+            name: 'identity-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', 'identity-frontend-port')
+              }
+              protocol: listenerProtocol
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-          protocol: listenerProtocol
-          hostName: publicHostNames.identityApi
-        }, empty(frontendCertificateData) ? {} : {
-          sslCertificate: {
-            id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+          {
+            name: 'webhookclient-listener'
+            properties: union({
+              frontendIPConfiguration: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
+              }
+              frontendPort: {
+                id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', 'webhookclient-frontend-port')
+              }
+              protocol: listenerProtocol
+            }, empty(frontendCertificateData) ? {} : {
+              sslCertificate: {
+                id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
+              }
+            })
           }
-        })
-      }
-      {
-        name: 'webhookclient-listener'
-        properties: union({
-          frontendIPConfiguration: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendIPConfigurations', '${namePrefix}-appgw', 'publicFrontendIp')
-          }
-          frontendPort: {
-            id: resourceId('Microsoft.Network/applicationGateways/frontendPorts', '${namePrefix}-appgw', frontendPortName)
-          }
-          protocol: listenerProtocol
-          hostName: publicHostNames.webhookClient
-        }, empty(frontendCertificateData) ? {} : {
-          sslCertificate: {
-            id: resourceId('Microsoft.Network/applicationGateways/sslCertificates', '${namePrefix}-appgw', 'frontend-certificate')
-          }
-        })
-      }
-    ]
+        ]
     requestRoutingRules: [
       {
         name: 'webapp-rule'
@@ -323,4 +400,3 @@ resource appGateway 'Microsoft.Network/applicationGateways@2024-05-01' = {
 }
 
 output applicationGatewayName string = appGateway.name
-output publicIpAddress string = publicIp.properties.ipAddress
